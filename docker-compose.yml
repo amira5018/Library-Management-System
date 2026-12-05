@@ -1,0 +1,32 @@
+services:
+  mongo:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: library
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD}
+    # DEV ONLY: lets a service that runs in the IDE reach MongoDB. Remove before delivery.
+    ports: ["27017:27017"]
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 5
+
+  members-service:
+    build: { context: ., dockerfile: members-service/Dockerfile }
+    environment:
+      DB_URL: mongodb://library:${DB_PASSWORD}@mongo:27017/members_db?authSource=admin
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # No discovery-server yet. Set to true and add EUREKA_URL when it exists.
+      EUREKA_ENABLED: "false"
+      # EUREKA_URL: http://discovery-server:8761/eureka
+    # TEMPORARY: there is no gateway yet. Remove this port when api-gateway exists.
+    ports: ["8081:8081"]
+    depends_on:
+      mongo: { condition: service_healthy }
+
+volumes:
+  mongodata:

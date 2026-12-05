@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- HTTP_TRAFFIC: the two request lines, message only, straight to the console. -->
+    <appender name="HTTP_CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder><pattern>%msg%n</pattern></encoder>
+    </appender>
+
+    <appender name="TIMING_FILE" class="ch.qos.logback.core.FileAppender">
+        <file>logs/timing.log</file>
+        <encoder><pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level %msg%n</pattern></encoder>
+    </appender>
+
+    <appender name="AUDIT_FILE" class="ch.qos.logback.core.FileAppender">
+        <file>logs/audit.log</file>
+        <encoder><pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %msg%n</pattern></encoder>
+    </appender>
+
+    <logger name="HTTP_TRAFFIC" level="INFO" additivity="false">
+        <appender-ref ref="HTTP_CONSOLE"/>
+    </logger>
+    <logger name="TIMING" level="INFO" additivity="false">
+        <appender-ref ref="TIMING_FILE"/>
+    </logger>
+    <logger name="AUDIT" level="INFO" additivity="false">
+        <appender-ref ref="AUDIT_FILE"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
