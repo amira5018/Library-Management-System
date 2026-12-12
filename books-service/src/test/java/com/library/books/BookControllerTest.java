@@ -25,6 +25,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -50,7 +51,10 @@ class BookControllerTest {
                         .content(VALID_JSON))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.statusCode").value(201))
-                .andExpect(jsonPath("$.data.title").value("Effective Java"));
+                .andExpect(jsonPath("$.message").value("Created"))
+                .andExpect(jsonPath("$.data.title").value("Effective Java"))
+                .andExpect(jsonPath("$.error").isMap())
+                .andExpect(jsonPath("$.error").isEmpty());
     }
 
     @Test
@@ -94,20 +98,74 @@ class BookControllerTest {
         mvc.perform(delete("/api/books/b1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statusCode").value(200))
-                .andExpect(jsonPath("$.message").value("Book deleted"));
+                .andExpect(jsonPath("$.message").value("Book deleted"))
+                .andExpect(jsonPath("$.data").isMap())
+                .andExpect(jsonPath("$.data").isEmpty())
+                .andExpect(jsonPath("$.data.statusCode").doesNotExist());
 
         verify(service).delete("b1");
     }
 
     @Test
     void searchReturnsPageInsideApiResponse() throws Exception {
-        when(service.search(null, null, null, 0, 10))
-                .thenReturn(new PageResponse<>(List.of(response()), 0, 10, 1));
+        when(service.search(null, null, null, 0, 20))
+                .thenReturn(new PageResponse<>(List.of(response()), 0, 20, 1));
 
         mvc.perform(get("/api/books"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusCode").value(200))
+                .andExpect(jsonPath("$.message").value("OK"))
                 .andExpect(jsonPath("$.data.totalElements").value(1))
-                .andExpect(jsonPath("$.data.content[0].title").value("Effective Java"));
+                .andExpect(jsonPath("$.data.content[0].title").value("Effective Java"))
+                .andExpect(jsonPath("$.error").isMap())
+                .andExpect(jsonPath("$.error").isEmpty());
+    }
+
+    @Test
+    void getByIdReturns200InsideApiResponse() throws Exception {
+        when(service.getById("b1")).thenReturn(response());
+
+        mvc.perform(get("/api/books/b1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusCode").value(200))
+                .andExpect(jsonPath("$.message").value("OK"))
+                .andExpect(jsonPath("$.data.id").value("b1"))
+                .andExpect(jsonPath("$.data.title").value("Effective Java"));
+    }
+
+    @Test
+    void updateReturns200InsideApiResponse() throws Exception {
+        when(service.update(any(), any(BookRequest.class))).thenReturn(response());
+
+        mvc.perform(put("/api/books/b1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusCode").value(200))
+                .andExpect(jsonPath("$.message").value("OK"))
+                .andExpect(jsonPath("$.data.id").value("b1"));
+    }
+
+    @Test
+    void checkoutReturns200InsideApiResponse() throws Exception {
+        when(service.checkout("b1")).thenReturn(response());
+
+        mvc.perform(post("/api/books/b1/checkout"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusCode").value(200))
+                .andExpect(jsonPath("$.message").value("OK"))
+                .andExpect(jsonPath("$.data.id").value("b1"));
+    }
+
+    @Test
+    void returnCopyReturns200InsideApiResponse() throws Exception {
+        when(service.returnCopy("b1")).thenReturn(response());
+
+        mvc.perform(post("/api/books/b1/return"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusCode").value(200))
+                .andExpect(jsonPath("$.message").value("OK"))
+                .andExpect(jsonPath("$.data.id").value("b1"));
     }
 
     private BookResponse response() {

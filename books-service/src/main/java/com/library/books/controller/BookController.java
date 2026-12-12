@@ -6,9 +6,7 @@ import com.library.books.service.BookService;
 import com.library.shared.response.ApiResponse;
 import com.library.shared.response.PageResponse;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,63 +16,72 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/books")
-@RequiredArgsConstructor
 public class BookController {
 
     private final BookService bookService;
 
+    public BookController(BookService bookService) {
+        this.bookService = bookService;
+    }
+
     @GetMapping
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ApiResponse<PageResponse<BookResponse>>> search(
+    public PageResponse<BookResponse> search(
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String author,
             @RequestParam(required = false) String category,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return ResponseEntity.ok(
-                ApiResponse.ok(200, bookService.search(title, author, category, page, size)));
+            @RequestParam(defaultValue = "20") int size) {
+        return bookService.search(title, author, category, page, size);
     }
 
     @GetMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ApiResponse<BookResponse>> getById(@PathVariable String id) {
-        return ResponseEntity.ok(ApiResponse.ok(200, bookService.getById(id)));
+    public BookResponse getById(@PathVariable String id) {
+        return bookService.getById(id);
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
-    public ResponseEntity<ApiResponse<BookResponse>> create(@Valid @RequestBody BookRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(201, bookService.create(request)));
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    public BookResponse create(@Valid @RequestBody BookRequest request) {
+        return bookService.create(request);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
-    public ResponseEntity<ApiResponse<BookResponse>> update(@PathVariable String id,
-                                                            @Valid @RequestBody BookRequest request) {
-        return ResponseEntity.ok(ApiResponse.ok(200, bookService.update(id, request)));
+    @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    public BookResponse update(@PathVariable String id,
+                               @Valid @RequestBody BookRequest request) {
+        return bookService.update(id, request);
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.OK)
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable String id) {
+    public ApiResponse<Object> delete(@PathVariable String id) {
         bookService.delete(id);
-        return ResponseEntity.ok(ApiResponse.ok(200, "Book deleted"));
+        return ApiResponse.ok("Book deleted");
     }
 
     @PostMapping("/{id}/checkout")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
-    public ResponseEntity<ApiResponse<BookResponse>> checkout(@PathVariable String id) {
-        return ResponseEntity.ok(ApiResponse.ok(200, bookService.checkout(id)));
+    @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    public BookResponse checkout(@PathVariable String id) {
+        return bookService.checkout(id);
     }
 
     @PostMapping("/{id}/return")
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
-    public ResponseEntity<ApiResponse<BookResponse>> returnCopy(@PathVariable String id) {
-        return ResponseEntity.ok(ApiResponse.ok(200, bookService.returnCopy(id)));
+    @ResponseStatus(HttpStatus.OK)
+    @PreAuthorize("hasAnyRole('ADMIN', 'LIBRARIAN')")
+    public BookResponse returnCopy(@PathVariable String id) {
+        return bookService.returnCopy(id);
     }
 }
