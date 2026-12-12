@@ -22,12 +22,12 @@
 
     <modules>
         <module>shared</module>
+        <module>discovery-server</module>
+        <module>api-gateway</module>
         <module>members-service</module>
         <module>loans-service</module>
         <module>books-service</module>
         <!-- Add each module here when it exists:
-        <module>discovery-server</module>
-        <module>api-gateway</module>
         <module>fines-service</module>
         -->
     </modules>

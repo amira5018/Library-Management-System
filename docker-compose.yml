@@ -4,14 +4,26 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: library
       MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD}
-    # DEV ONLY: lets a service that runs in the IDE reach MongoDB. Remove before delivery.
-    ports: ["27017:27017"]
     volumes:
       - mongodata:/data/db
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       retries: 5
+
+  discovery-server:
+    build: { context: ., dockerfile: discovery-server/Dockerfile }
+    ports: ["8761:8761"]
+
+  api-gateway:
+    build: { context: ., dockerfile: api-gateway/Dockerfile }
+    ports: ["8080:8080"]
+    environment:
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery-server:8761/eureka
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      discovery-server: { condition: service_started }
 
   members-service:
     build: { context: ., dockerfile: members-service/Dockerfile }
@@ -20,38 +32,33 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      # No discovery-server yet. Set to true and add EUREKA_URL when it exists.
-      EUREKA_ENABLED: "false"
-      # EUREKA_URL: http://discovery-server:8761/eureka
-    # TEMPORARY: there is no gateway yet. Remove this port when api-gateway exists.
-    ports: ["8081:8081"]
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery-server:8761/eureka
     depends_on:
       mongo: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+
   books-service:
     build: { context: ., dockerfile: books-service/Dockerfile }
     environment:
       DB_URL: mongodb://library:${DB_PASSWORD}@mongo:27017/books_db?authSource=admin
       JWT_SECRET: ${JWT_SECRET}
-      # No discovery-server yet. Set to true and add EUREKA_URL when it exists.
-      EUREKA_ENABLED: "false"
-      # EUREKA_URL: http://discovery-server:8761/eureka
-    # TEMPORARY: there is no gateway yet. Remove this port when api-gateway exists.
-    ports: ["8082:8082"]
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery-server:8761/eureka
     depends_on:
       mongo: { condition: service_healthy }
+      discovery-server: { condition: service_started }
 
   loans-service:
     build: { context: ., dockerfile: loans-service/Dockerfile }
     environment:
       DB_URL: mongodb://library:${DB_PASSWORD}@mongo:27017/loans_db?authSource=admin
       JWT_SECRET: ${JWT_SECRET}
-      # No discovery-server yet. Set to true and add EUREKA_URL when it exists.
-      EUREKA_ENABLED: "false"
-      # EUREKA_URL: http://discovery-server:8761/eureka
-    # TEMPORARY: there is no gateway yet. Remove this port when api-gateway exists.
-    ports: ["8083:8083"]
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery-server:8761/eureka
     depends_on:
       mongo: { condition: service_healthy }
+      discovery-server: { condition: service_started }
 
 volumes:
   mongodata:
