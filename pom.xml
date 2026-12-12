@@ -27,9 +27,8 @@
         <module>members-service</module>
         <module>loans-service</module>
         <module>books-service</module>
-        <!-- Add each module here when it exists:
         <module>fines-service</module>
-        -->
+    
     </modules>
 
 

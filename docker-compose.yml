@@ -60,5 +60,15 @@ services:
       mongo: { condition: service_healthy }
       discovery-server: { condition: service_started }
 
+  fines-service:
+    build: { context: ., dockerfile: fines-service/Dockerfile }
+    environment:
+      DB_URL: mongodb://library:${DB_PASSWORD}@mongo:27017/fines_db?authSource=admin
+      JWT_SECRET: ${JWT_SECRET}
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery-server:8761/eureka
+    depends_on:
+      mongo: { condition: service_healthy }
+      discovery-server: { condition: service_started }
 volumes:
   mongodata:
