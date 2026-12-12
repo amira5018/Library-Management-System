@@ -11,7 +11,7 @@ Spring Boot 4.1.3 · Spring Cloud 2025.1.4 · Java 21 · MongoDB 8. See `PLAN.md
 | `discovery-server` | 8761 | Not started |
 | `api-gateway` | 8080 | Not started |
 | `books-service` | 8082 | Not started |
-| `loans-service` | 8083 | Not started |
+| `loans-service` | 8083 | Done|
 | `fines-service` | 8084 | Not started |
 
 ## Run members-service

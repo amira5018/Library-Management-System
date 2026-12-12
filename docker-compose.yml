@@ -28,5 +28,18 @@ services:
     depends_on:
       mongo: { condition: service_healthy }
 
+  loans-service:
+    build: { context: ., dockerfile: loans-service/Dockerfile }
+    environment:
+      DB_URL: mongodb://library:${DB_PASSWORD}@mongo:27017/loans_db?authSource=admin
+      JWT_SECRET: ${JWT_SECRET}
+      # No discovery-server yet. Set to true and add EUREKA_URL when it exists.
+      EUREKA_ENABLED: "false"
+      # EUREKA_URL: http://discovery-server:8761/eureka
+    # TEMPORARY: there is no gateway yet. Remove this port when api-gateway exists.
+    ports: ["8083:8083"]
+    depends_on:
+      mongo: { condition: service_healthy }
+
 volumes:
   mongodata:

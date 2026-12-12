@@ -10,8 +10,13 @@ public record ApiResponse<T>(int statusCode, String message, T data, Object erro
 
     private static final Map<String, Object> EMPTY = Map.of();
 
+    @SuppressWarnings("unchecked")
     public static <T> ApiResponse<T> ok(int statusCode, T data) {
-        return new ApiResponse<>(statusCode, defaultMessage(statusCode), data, EMPTY);
+        return new ApiResponse<>(statusCode, defaultMessage(statusCode), data == null ? (T) EMPTY : data, EMPTY);
+    }
+
+    public static <T> ApiResponse<T> ok(String message) {
+        return ok(200, message);
     }
 
     @SuppressWarnings("unchecked")
@@ -19,8 +24,9 @@ public record ApiResponse<T>(int statusCode, String message, T data, Object erro
         return new ApiResponse<>(statusCode, message, (T) EMPTY, EMPTY);
     }
 
+    @SuppressWarnings("unchecked")
     public static <T> ApiResponse<T> ok(int statusCode, String message, T data) {
-        return new ApiResponse<>(statusCode, message, data, EMPTY);
+        return new ApiResponse<>(statusCode, message, data == null ? (T) EMPTY : data, EMPTY);
     }
 
     @SuppressWarnings("unchecked")

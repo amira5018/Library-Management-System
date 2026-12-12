@@ -4,6 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -11,30 +12,33 @@
         <relativePath/>
     </parent>
 
+
     <groupId>com.library</groupId>
     <artifactId>library-management-system</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>Library Management System</name>
 
+
     <modules>
         <module>shared</module>
         <module>members-service</module>
+        <module>loans-service</module>
         <module>books-service</module>
-
         <!-- Add each module here when it exists:
         <module>discovery-server</module>
         <module>api-gateway</module>
-        <module>loans-service</module>
         <module>fines-service</module>
         -->
     </modules>
+
 
     <properties>
         <java.version>21</java.version>
         <spring-cloud.version>2025.1.4</spring-cloud.version>
         <springdoc.version>3.2.0</springdoc.version>
     </properties>
+
 
     <dependencyManagement>
         <dependencies>
@@ -62,6 +66,7 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
 
     <build>
         <pluginManagement>
