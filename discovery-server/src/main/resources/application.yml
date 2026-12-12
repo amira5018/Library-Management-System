@@ -13,3 +13,4 @@ eureka:
   server:
     # Single node in dev: do not switch to self-preservation mode and keep dead instances around.
     enable-self-preservation: false
+
