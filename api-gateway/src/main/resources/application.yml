@@ -1,0 +1,49 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: members-service
+              uri: lb://members-service
+              predicates:
+                - Path=/api/auth/**,/api/members/**,/api-docs/members
+            - id: books-service
+              uri: lb://books-service
+              predicates:
+                - Path=/api/books/**,/api-docs/books
+            - id: loans-service
+              uri: lb://loans-service
+              predicates:
+                - Path=/api/loans/**,/api-docs/loans
+            - id: fines-service
+              uri: lb://fines-service
+              predicates:
+                - Path=/api/fines/**,/api-docs/fines
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:true}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+jwt:
+  secret: ${JWT_SECRET}
+
+springdoc:
+  # The gateway's own docs are not needed; the UI reads each service's docs through the routes above.
+  api-docs:
+    enabled: false
+  swagger-ui:
+    urls:
+      - { name: members, url: /api-docs/members }
+      - { name: books, url: /api-docs/books }
+      - { name: loans, url: /api-docs/loans }
+      - { name: fines, url: /api-docs/fines }
