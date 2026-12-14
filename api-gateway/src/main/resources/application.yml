@@ -40,7 +40,7 @@ jwt:
 springdoc:
   # The gateway's own docs are not needed; the UI reads each service's docs through the routes above.
   api-docs:
-    enabled: false
+    enabled: true
   swagger-ui:
     urls:
       - { name: members, url: /api-docs/members }

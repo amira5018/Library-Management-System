@@ -6,13 +6,13 @@ Spring Boot 4.1.3 · Spring Cloud 2025.1.4 · Java 21 · MongoDB 8. See `PLAN.md
 
 | Module | Port | Status |
 |---|---|---|
-| `shared` | — | Done: ApiResponse, PageResponse, exceptions, SecurityConfig, logging, AOP, OpenAPI |
+| `shared` | — | Done |
 | `members-service` | 8081 | Done |
 | `discovery-server` | 8761 | Done|
 | `api-gateway` | 8080 | Done|
 | `books-service` | 8082 | Done|
 | `loans-service` | 8083 | Done|
-| `fines-service` | 8084 | Not started |
+| `fines-service` | 8084 | Done |
 
 ## Run members-service
 

@@ -101,7 +101,6 @@ public class LoanService {
             try {
                 FinesClient.FineRequest fineReq = new FinesClient.FineRequest(loan.getId(), loan.getMemberId(), daysOverdue);
                 finesClient.createFine(fineReq);
-                // will give error if there is already a fine on the user (a conflict belbalady)
             } catch(FeignException.Conflict ignored) {}
         }
 

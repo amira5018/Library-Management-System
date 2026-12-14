@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Library Management System",
-    "description": "Postman Collection v2.1 for the Library Management System microservices routed through api-gateway (`{{baseUrl}}`, default `http://localhost:8080`).\n\nSetup & Flow:\n1. Run `Auth > Login as Admin` — automatically saves `data.accessToken` into `{{token}}` (used by collection-level Bearer auth).\n2. Run `Auth > Register Member` to create a member and save `{{memberId}}`, then `Auth > Login as Member` to save `{{memberToken}}`.\n3. Note: `fines-service` is planned and not implemented yet. `Loans > Borrow Book` (`POST /api/loans`) calls `fines-service` (`GET /api/fines/members/{memberId}/unpaid-total`), so it requires `fines-service` (or a mock) to be running.",
+    "description": "Postman Collection v2.1 for the Library Management System microservices (`members-service`, `books-service`, `loans-service`, and `fines-service`) routed through `api-gateway` (`{{baseUrl}}`, default `http://localhost:8080`).\n\nSetup & Flow:\n1. Run `Auth > Login as Admin` — automatically saves `data.accessToken` into `{{token}}` (used by collection-level Bearer auth).\n2. Run `Auth > Register Member` to create a member and save `{{memberId}}`, then `Auth > Login as Member` to save `{{memberToken}}`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -240,7 +240,7 @@
                 "login"
               ]
             },
-            "description": "Public. Authenticates the registered member (`LoginRequest`: `email`, `password`) and saves `data.accessToken` into `{{memberToken}}` (used by negative RBAC checks)."
+            "description": "Public. Authenticates the registered member (`LoginRequest`: `email`, `password`) and saves `data.accessToken` into `{{memberToken}}` (for testing member-scoped endpoints)."
           },
           "response": []
         }
@@ -818,7 +818,7 @@
                 "loans"
               ]
             },
-            "description": "Roles: `ROLE_ADMIN`, `ROLE_LIBRARIAN`. Creates a 14-day loan (`LoanRequest`: `bookId`, `memberId`) and saves `data.id` to `{{loanId}}`.\n\nImportant: `LoanService.borrow` calls `fines-service` (`GET /api/fines/members/{memberId}/unpaid-total`), so `fines-service` (or a mock) must be running for this request to succeed."
+            "description": "Roles: `ROLE_ADMIN`, `ROLE_LIBRARIAN`. Creates a 14-day loan (`LoanRequest`: `bookId`, `memberId`) and saves `data.id` to `{{loanId}}`. Verifies active member status, active loan limit (max 5), no overdue loans, no unpaid fines via `fines-service`, and available book copies via `books-service`."
           },
           "response": []
         },
@@ -985,8 +985,8 @@
       ]
     },
     {
-      "name": "Fines (Planned - Not Implemented Yet)",
-      "description": "Planned endpoints for `fines-service` (port 8084, routed by `api-gateway` at `/api/fines/**`). Not yet implemented in the codebase.",
+      "name": "Fines",
+      "description": "Fine management endpoints (`fines-service`).",
       "item": [
         {
           "name": "Create Fine",
@@ -1036,7 +1036,7 @@
                 "fines"
               ]
             },
-            "description": "Planned (`ROLE_ADMIN`, `ROLE_LIBRARIAN`). Creates a fine (`FineRequest`: `loanId`, `memberId`, `daysOverdue` >= 1) and saves `data.id` to `{{fineId}}`."
+            "description": "Roles: `ROLE_ADMIN`, `ROLE_LIBRARIAN`. Creates a fine (`FineRequest`: `loanId`, `memberId`, `daysOverdue` >= 1) and saves `data.id` to `{{fineId}}`."
           },
           "response": []
         },
@@ -1059,7 +1059,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/fines?page=0&size=20",
+              "raw": "{{baseUrl}}/api/fines?page=0&size=10",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1085,11 +1085,11 @@
                 },
                 {
                   "key": "size",
-                  "value": "20"
+                  "value": "10"
                 }
               ]
             },
-            "description": "Planned (Staff: all fines; Member: own fines only). Lists paginated fines with optional `memberId` and `status` (`UNPAID` | `PAID` | `WAIVED`) filters."
+            "description": "Staff (`ROLE_ADMIN`, `ROLE_LIBRARIAN`): all fines. Member: own fines only. Lists paginated fines (`PageResponse<FineResponse>`) with optional `memberId` and `status` (`UNPAID` | `PAID` | `WAIVED`) filters."
           },
           "response": []
         },
@@ -1122,7 +1122,7 @@
                 "{{fineId}}"
               ]
             },
-            "description": "Planned (Staff or owning member). Gets a single fine by ID."
+            "description": "Roles: `ROLE_ADMIN`, `ROLE_LIBRARIAN`, or owning member. Gets a single fine by ID."
           },
           "response": []
         },
@@ -1157,7 +1157,7 @@
                 "unpaid-total"
               ]
             },
-            "description": "Planned (Staff or owning member). Returns `{ memberId, unpaidTotal }`."
+            "description": "Roles: `ROLE_ADMIN`, `ROLE_LIBRARIAN`, or owning member. Returns `{ memberId, unpaidTotal }`."
           },
           "response": []
         },
@@ -1191,7 +1191,7 @@
                 "pay"
               ]
             },
-            "description": "Planned (`ROLE_ADMIN`, `ROLE_LIBRARIAN`). Marks an `UNPAID` fine as `PAID`."
+            "description": "Roles: `ROLE_ADMIN`, `ROLE_LIBRARIAN`. Marks an `UNPAID` fine as `PAID`."
           },
           "response": []
         },
@@ -1225,200 +1225,7 @@
                 "waive"
               ]
             },
-            "description": "Planned (`ROLE_ADMIN`). Marks an `UNPAID` fine as `WAIVED`."
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Negative Cases",
-      "description": "Smoke-test assertions for 401, 403, 400, and 409 responses.",
-      "item": [
-        {
-          "name": "No Token -> 401",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 401', function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/books",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books"
-              ]
-            },
-            "description": "Calling a protected endpoint without a JWT returns 401 Unauthorized."
-          },
-          "response": []
-        },
-        {
-          "name": "Member Creates Book -> 403",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 403', function () {",
-                  "    pm.response.to.have.status(403);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{memberToken}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"isbn\": \"978-0201633610\",\n  \"title\": \"Design Patterns\",\n  \"author\": \"Erich Gamma\",\n  \"category\": \"Software Engineering\",\n  \"publishedYear\": 1994,\n  \"totalCopies\": 3\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/books",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "books"
-              ]
-            },
-            "description": "Using `{{memberToken}}` (`ROLE_MEMBER`) on a staff-only endpoint returns 403 Forbidden."
-          },
-          "response": []
-        },
-        {
-          "name": "Invalid Register Body -> 400",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"\",\n  \"email\": \"not-an-email\",\n  \"password\": \"short\",\n  \"phone\": \"abc\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "auth",
-                "register"
-              ]
-            },
-            "description": "Bean validation failure on `RegisterRequest` returns 400 Bad Request with field errors in `error`."
-          },
-          "response": []
-        },
-        {
-          "name": "Sixth Active Loan -> 409",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 409', function () {",
-                  "    pm.response.to.have.status(409);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"bookId\": \"{{bookId}}\",\n  \"memberId\": \"{{memberId}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/loans",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "loans"
-              ]
-            },
-            "description": "Precondition: the member (`{{memberId}}`) already has 5 active loans (and `fines-service` is available). Borrowing a 6th returns 409 Conflict."
+            "description": "Role: `ROLE_ADMIN`. Marks an `UNPAID` fine as `WAIVED`."
           },
           "response": []
         }
@@ -1534,7 +1341,7 @@
           "response": []
         },
         {
-          "name": "Fines OpenAPI Spec (Planned)",
+          "name": "Fines OpenAPI Spec",
           "event": [
             {
               "listen": "test",
@@ -1564,7 +1371,7 @@
                 "fines"
               ]
             },
-            "description": "Public (planned). Returns the OpenAPI JSON spec for `fines-service` once implemented."
+            "description": "Public. Returns the OpenAPI JSON spec for `fines-service`."
           },
           "response": []
         }

@@ -4,5 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 
 public record LoanRequest(
         @NotBlank String bookId,
-        @NotBlank String memberId) {
+        @NotBlank String memberId
+) {
 }
